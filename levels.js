@@ -27,20 +27,27 @@ const LEVELS = [
   {
     id: 2,
     name: "Cryo Corridor",
-    par: 2,
-    tip: "Sector 02: Route the solar beam through two mirrors around the central bulkhead.",
-    emitter: { x: 1, y: 2, dir: 0 },
-    cores: [{ x: 10, y: 6 }],
+    par: 3,
+    tip: "Sector 02: Split the beam into upper and lower lanes to illuminate both moving cryo-cores.",
+    emitter: { x: 1, y: 4, dir: 0 },
+    cores: [
+      { x: 10, y: 1 },
+      { x: 8, y: 7 }
+    ],
     walls: [
-      { x: 7, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 },
-      { x: 3, y: 5 }, { x: 3, y: 6 }
+      { x: 7, y: 2 }, { x: 7, y: 3 },
+      { x: 3, y: 6 }, { x: 4, y: 6 }
     ],
     fractures: [
-      { x: 9, y: 2 }, { x: 2, y: 4 }
+      { x: 5, y: 6 }, { x: 10, y: 4 }
     ],
     mirrors: [
-      { x: 5, y: 2, angle: 0, type: "mirror" }, // target: 1 (\)
-      { x: 5, y: 6, angle: 2, type: "mirror" }  // target: 1 (\)
+      { x: 5, y: 4, angle: 0, type: "splitter" }, // target: 3 (/)
+      { x: 5, y: 1, angle: 1, type: "mirror" },   // target: 3 (/)
+      { x: 8, y: 4, angle: 0, type: "mirror" }    // target: 1 (\)
+    ],
+    switches: [
+      { x: 2, y: 2, targetMirror: 1 }
     ]
   },
   {
