@@ -91,6 +91,61 @@
         </div>
       </div>
 
+      <!-- Game Instructions / Briefing Overlay (Phase 3) -->
+      <div class="overlay hidden" id="instructionsOverlay">
+        <div class="overlay-card instructions-card">
+          <div class="badge pulse-badge">
+            <span class="status-dot"></span>
+            MISSION BRIEFING
+          </div>
+          <h2 class="briefing-title">CRYO <span>HELIOSTAT</span></h2>
+
+          <div class="briefing-section">
+            <h3 class="section-heading">STORY</h3>
+            <p class="briefing-text">
+              Deep beneath the polar crust, the Orbital Cryogenic Storage Vault has drifted into thermal
+              blackout. Reserve cryo-cores are locking up under sub-zero pressure. As the vault's optical
+              engineer, you must realign the internal solar-thermal heliostat array before containment fails.
+            </p>
+          </div>
+
+          <div class="briefing-section">
+            <h3 class="section-heading">GAMEPLAY OBJECTIVE</h3>
+            <div class="objective-grid">
+              <div class="objective-item">
+                <span class="obj-icon">◆</span>
+                <div>
+                  <strong>Redirect the Beam</strong>
+                  <p>Rotate heliostat mirrors in 45° steps to guide solar light across the vault.</p>
+                </div>
+              </div>
+              <div class="objective-item">
+                <span class="obj-icon">◇</span>
+                <div>
+                  <strong>Split &amp; Route</strong>
+                  <p>Use half-silvered beam splitters to pass light straight through and reflect a second ray.</p>
+                </div>
+              </div>
+              <div class="objective-item">
+                <span class="obj-icon">⬡</span>
+                <div>
+                  <strong>Energize All Cores</strong>
+                  <p>Power every cryo-core in the sector to unlock thermal lock. Stay within PAR for 3 stars.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="overlay-buttons">
+            <button class="secondary-btn" id="btnBriefingBack">BACK</button>
+            <button class="primary-btn glow-btn briefing-start-btn" id="btnStartGame">
+              <span class="btn-sheen"></span>
+              START GAME
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Sector Select Overlay -->
       <div class="overlay hidden" id="sectorOverlay">
         <div class="overlay-card">

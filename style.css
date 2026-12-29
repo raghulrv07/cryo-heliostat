@@ -615,3 +615,86 @@ h2 {
   border: 1px solid rgba(56, 189, 248, 0.4);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
 }
+
+/* =========================================================
+   PHASE 3 — GAME INSTRUCTIONS / BRIEFING OVERLAY
+   ========================================================= */
+.instructions-card {
+  max-width: 620px;
+  text-align: left;
+  padding: 32px 38px;
+}
+
+.instructions-card .badge {
+  margin-bottom: 10px;
+}
+
+.briefing-title {
+  font-size: 2rem;
+  letter-spacing: 0.1em;
+  font-weight: 800;
+  margin-bottom: 18px;
+  color: #f8fafc;
+}
+
+.briefing-title span {
+  color: var(--cryo);
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+}
+
+.briefing-section {
+  margin-bottom: 18px;
+}
+
+.section-heading {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--beam);
+  margin-bottom: 8px;
+}
+
+.briefing-text {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.objective-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.objective-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(10, 28, 48, 0.7);
+  border: 1px solid var(--border);
+}
+
+.obj-icon {
+  color: var(--cryo-bright);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.objective-item strong {
+  display: block;
+  font-size: 0.85rem;
+  color: #f1f5f9;
+  margin-bottom: 2px;
+}
+
+.objective-item p {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.briefing-start-btn {
+  min-width: 200px;
+}

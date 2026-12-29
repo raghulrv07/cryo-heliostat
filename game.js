@@ -61,6 +61,7 @@
   }
 
   const titleOverlay = document.getElementById("titleOverlay");
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
   const sectorOverlay = document.getElementById("sectorOverlay");
   const completeOverlay = document.getElementById("completeOverlay");
   const victoryOverlay = document.getElementById("victoryOverlay");
@@ -163,6 +164,7 @@
 
   function hideAllOverlays() {
     titleOverlay.classList.add("hidden");
+    if (instructionsOverlay) instructionsOverlay.classList.add("hidden");
     sectorOverlay.classList.add("hidden");
     completeOverlay.classList.add("hidden");
     victoryOverlay.classList.add("hidden");
@@ -710,11 +712,33 @@
 
   // Buttons
   document.getElementById("btnPlay").addEventListener("click", () => {
-    started = true;
     window.cryoAudio.ensureContext();
     hideAllOverlays();
-    recomputeBeams();
+    if (instructionsOverlay) {
+      instructionsOverlay.classList.remove("hidden");
+    } else {
+      started = true;
+      recomputeBeams();
+    }
   });
+
+  const btnBriefingBack = document.getElementById("btnBriefingBack");
+  if (btnBriefingBack) {
+    btnBriefingBack.addEventListener("click", () => {
+      hideAllOverlays();
+      titleOverlay.classList.remove("hidden");
+    });
+  }
+
+  const btnStartGame = document.getElementById("btnStartGame");
+  if (btnStartGame) {
+    btnStartGame.addEventListener("click", () => {
+      started = true;
+      window.cryoAudio.ensureContext();
+      hideAllOverlays();
+      recomputeBeams();
+    });
+  }
 
   document.getElementById("btnReset").addEventListener("click", () => {
     loadLevel(currentLevelIdx);
