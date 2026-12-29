@@ -234,17 +234,45 @@
         </div>
       </div>
 
-      <!-- Victory Overlay -->
+      <!-- Victory / Game Completed Overlay (Phase 23) -->
       <div class="overlay hidden" id="victoryOverlay">
-        <div class="overlay-card">
-          <div class="badge success">ALL SECTORS STABILIZED</div>
-          <h2>Cryo Vault Online</h2>
+        <div class="celebration-fx" aria-hidden="true">
+          <span class="confetti c1"></span>
+          <span class="confetti c2"></span>
+          <span class="confetti c3"></span>
+          <span class="confetti c4"></span>
+          <span class="confetti c5"></span>
+          <span class="confetti c6"></span>
+          <span class="confetti c7"></span>
+          <span class="confetti c8"></span>
+          <span class="confetti c9"></span>
+          <span class="confetti c10"></span>
+        </div>
+        <div class="overlay-card victory-card">
+          <div class="badge success pulse-badge">
+            <span class="status-dot"></span>
+            ALL SECTORS STABILIZED
+          </div>
+          <h2 class="victory-title">GAME COMPLETED!</h2>
           <p class="subtitle">
-            Every heliostat array is locked and all cryogenic cores are energized.
+            Every heliostat array is locked and all cryogenic storage cores are fully energized.
           </p>
+          <div class="complete-stats">
+            <div>
+              <span class="stat-label">TOTAL STARS</span>
+              <span class="stat-value" id="victoryStars">★ 0 / 15</span>
+            </div>
+            <div>
+              <span class="stat-label">SECTORS</span>
+              <span class="stat-value" id="victorySectors">5 / 5</span>
+            </div>
+          </div>
           <div class="overlay-buttons">
-            <button class="secondary-btn" id="btnVictoryMenu">SECTORS</button>
-            <button class="primary-btn" id="btnRestartAll">PLAY AGAIN</button>
+            <button class="secondary-btn glow-sub-btn" id="btnVictoryHome">⌂ HOME</button>
+            <button class="primary-btn glow-btn" id="btnRestartAll">
+              <span class="btn-sheen"></span>
+              ↻ REPLAY
+            </button>
           </div>
         </div>
       </div>

@@ -165,7 +165,7 @@
   function saveProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch (e) {}
+    } catch (e) { }
   }
 
   // Board layout metrics
@@ -402,6 +402,12 @@
     }
     setTimeout(() => {
       if (currentLevelIdx === LEVELS.length - 1) {
+        let totalStars = 0;
+        for (const lvl of LEVELS) totalStars += progress[lvl.id] || 0;
+        const vs = document.getElementById("victoryStars");
+        const vsec = document.getElementById("victorySectors");
+        if (vs) vs.textContent = `★ ${totalStars} / ${LEVELS.length * 3}`;
+        if (vsec) vsec.textContent = `${LEVELS.length} / ${LEVELS.length}`;
         victoryOverlay.classList.remove("hidden");
       } else {
         completeTitle.textContent = `Sector ${String(state.id).padStart(2, "0")} Stabilized`;
@@ -1356,11 +1362,15 @@
     loadLevel(Math.min(LEVELS.length - 1, currentLevelIdx + 1));
   });
 
-  document.getElementById("btnVictoryMenu").addEventListener("click", () => {
-    victoryOverlay.classList.add("hidden");
-    buildSectorGrid();
-    sectorOverlay.classList.remove("hidden");
-  });
+  const btnVictoryHome = document.getElementById("btnVictoryHome");
+  if (btnVictoryHome) {
+    btnVictoryHome.addEventListener("click", () => {
+      started = false;
+      paused = false;
+      hideAllOverlays();
+      titleOverlay.classList.remove("hidden");
+    });
+  }
 
   document.getElementById("btnRestartAll").addEventListener("click", () => {
     started = true;
