@@ -442,7 +442,7 @@
       const mirror = state.mirrors[sw.targetMirror];
       mirror.angle = (mirror.angle + delta + 4) % 4;
       moves++;
-      window.cryoAudio.playRotate();
+      window.cryoAudio.playSwitch();
       spawnSparks(sw.x, sw.y, 5);
       spawnSparks(mirror.x, mirror.y, 5);
       recomputeBeams();
@@ -735,6 +735,7 @@
         if (empTimer <= 0) {
           empTimer = state.id >= 4 ? 4.5 : state.id === 3 ? 5.0 : 6.5;
           target.lockedTimer = state.id >= 4 ? 3.5 : 3.0;
+          window.cryoAudio.playEmp();
           empWave = { x: target.x, y: target.y, r: 0, alpha: 0.9 };
         }
       }
