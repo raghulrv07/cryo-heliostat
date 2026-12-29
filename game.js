@@ -203,7 +203,7 @@
         ...c,
         charge: 0,
         railAxis: idx % 2 === 0 ? "y" : "x",
-        railAmp: def.id >= 2 ? 0.16 : 0,
+        railAmp: def.id === 1 ? 0.14 : 0.16,
         railSpeed: 1.4 + idx * 0.35
       })),
       walls: def.walls.map((w) => ({ ...w })),
@@ -377,16 +377,6 @@
     lastEnergizedCount = energizedCores.size;
 
     updateHUD();
-
-    if (
-      !levelSolved &&
-      started &&
-      state.cores.length > 0 &&
-      energizedCores.size === state.cores.length
-    ) {
-      levelSolved = true;
-      handleSectorComplete();
-    }
   }
 
   function handleSectorComplete() {
@@ -691,11 +681,19 @@
       drawEmitter(state.emitter);
 
       // 5. Moving Cryo Energy Collectors
+      let allCharged = state.cores.length > 0;
       state.cores.forEach((core, idx) => {
         const isLit = energizedCores.has(idx);
         core.charge = Math.max(0, Math.min(1, core.charge + (isLit ? dt * 0.9 : -dt * 0.35)));
+        if (core.charge < 1) allCharged = false;
         drawCore(core, isLit);
       });
+
+      if (!levelSolved && started && allCharged) {
+        levelSolved = true;
+        updateTutorialBanner();
+        handleSectorComplete();
+      }
 
       // 6. Heliostat Mirrors & Splitters
       state.mirrors.forEach((m, idx) => {
