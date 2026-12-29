@@ -45,6 +45,9 @@
   // UI elements
   const hudSector = document.getElementById("hudSector");
   const hudCores = document.getElementById("hudCores");
+  const hudProgressFill = document.getElementById("hudProgressFill");
+  const hudTimer = document.getElementById("hudTimer");
+  const hudEmp = document.getElementById("hudEmp");
   const hudMoves = document.getElementById("hudMoves");
   const hudPar = document.getElementById("hudPar");
   const sectorTip = document.getElementById("sectorTip");
@@ -80,6 +83,7 @@
   let lastUsedSwitch = null;
   let empTimer = 8.0;
   let empWave = null;
+  let sectorElapsed = 0;
   let beamSegments = [];
   let bouncePoints = [];
   let energizedCores = new Set();
@@ -180,6 +184,7 @@
     lastUsedSwitch = null;
     empTimer = 8.0;
     empWave = null;
+    sectorElapsed = 0;
     recomputeBeams();
     updateHUD();
     hideAllOverlays();
@@ -198,9 +203,19 @@
     const total = String(LEVELS.length).padStart(2, "0");
     hudSector.textContent = `${num} / ${total}`;
     hudCores.textContent = `${energizedCores.size} / ${state.cores.length}`;
+    if (hudProgressFill) {
+      const pct = state.cores.length > 0 ? (energizedCores.size / state.cores.length) * 100 : 0;
+      hudProgressFill.style.width = `${pct}%`;
+    }
     hudMoves.textContent = moves;
     hudPar.textContent = state.par;
     sectorTip.textContent = state.tip;
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
   function recomputeBeams() {
@@ -431,6 +446,13 @@
 
   function render(dt) {
     animTime += dt;
+    if (started && !levelSolved && state) {
+      sectorElapsed += dt;
+      if (hudTimer) hudTimer.textContent = formatTime(sectorElapsed);
+      if (hudEmp) {
+        hudEmp.textContent = state.switches.length > 0 ? `${Math.ceil(empTimer)}s` : "OFF";
+      }
+    }
     const rect = canvas.parentElement.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
 

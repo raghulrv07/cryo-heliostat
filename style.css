@@ -97,6 +97,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.progress-pill {
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-progress-track {
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  overflow: hidden;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transition: width 0.25s ease;
+}
+
+.emp-value {
+  color: #fb7185;
+}
+
 .hud-actions {
   display: flex;
   gap: 8px;
