@@ -1,0 +1,757 @@
+// Cryo Heliostat — Core 2D Game Engine (Phase 1 Foundation)
+
+(function () {
+  const DIRS = [
+    { dx: 1, dy: 0 },   // 0 E
+    { dx: 1, dy: 1 },   // 1 SE
+    { dx: 0, dy: 1 },   // 2 S
+    { dx: -1, dy: 1 },  // 3 SW
+    { dx: -1, dy: 0 },  // 4 W
+    { dx: -1, dy: -1 }, // 5 NW
+    { dx: 0, dy: -1 },  // 6 N
+    { dx: 1, dy: -1 }   // 7 NE
+  ];
+
+  // Angle lookup: 0="—", 1="\\", 2="|", 3="/"
+  function reflectDir(dir, angle) {
+    const { dx, dy } = DIRS[dir];
+    let rdx = dx;
+    let rdy = dy;
+    if (angle === 0) {
+      // horizontal mirror: flip dy
+      rdy = -dy;
+    } else if (angle === 1) {
+      // backslash "\" : swap dx, dy
+      rdx = dy;
+      rdy = dx;
+    } else if (angle === 2) {
+      // vertical mirror: flip dx
+      rdx = -dx;
+    } else if (angle === 3) {
+      // slash "/" : swap and negate
+      rdx = -dy;
+      rdy = -dx;
+    }
+    if (rdx === dx && rdy === dy) return null; // grazing pass-through
+    for (let i = 0; i < DIRS.length; i++) {
+      if (DIRS[i].dx === rdx && DIRS[i].dy === rdy) return i;
+    }
+    return null;
+  }
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // UI elements
+  const hudSector = document.getElementById("hudSector");
+  const hudCores = document.getElementById("hudCores");
+  const hudMoves = document.getElementById("hudMoves");
+  const hudPar = document.getElementById("hudPar");
+  const sectorTip = document.getElementById("sectorTip");
+
+  const titleOverlay = document.getElementById("titleOverlay");
+  const sectorOverlay = document.getElementById("sectorOverlay");
+  const completeOverlay = document.getElementById("completeOverlay");
+  const victoryOverlay = document.getElementById("victoryOverlay");
+  const sectorGrid = document.getElementById("sectorGrid");
+
+  const completeTitle = document.getElementById("completeTitle");
+  const completeMoves = document.getElementById("completeMoves");
+  const completePar = document.getElementById("completePar");
+  const completeRating = document.getElementById("completeRating");
+
+  // Game state
+  let currentLevelIdx = 0;
+  let state = null;
+  let hoverCell = null;
+  let beamSegments = [];
+  let energizedCores = new Set();
+  let lastEnergizedCount = 0;
+  let moves = 0;
+  let levelSolved = false;
+  let started = false;
+  let animTime = 0;
+  let lastTime = performance.now();
+
+  // Particles (ambient frost + beam sparks)
+  const frostParticles = [];
+  const sparkParticles = [];
+  for (let i = 0; i < 42; i++) {
+    frostParticles.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.012,
+      vy: 0.008 + Math.random() * 0.018,
+      alpha: 0.12 + Math.random() * 0.28
+    });
+  }
+
+  // Persistence for best star ratings
+  const STORAGE_KEY = "cryo_heliostat_progress_v1";
+  let progress = {};
+  try {
+    progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch (e) {
+    progress = {};
+  }
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (e) {}
+  }
+
+  // Board layout metrics
+  let layout = { x: 0, y: 0, w: 0, h: 0, cell: 64 };
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padX = 48;
+    const padY = 40;
+    const availW = Math.max(200, rect.width - padX * 2);
+    const availH = Math.max(200, rect.height - padY * 2);
+    const cell = Math.floor(Math.min(availW / GRID_COLS, availH / GRID_ROWS));
+    const boardW = cell * GRID_COLS;
+    const boardH = cell * GRID_ROWS;
+    layout = {
+      x: Math.floor((rect.width - boardW) / 2),
+      y: Math.floor((rect.height - boardH) / 2),
+      w: boardW,
+      h: boardH,
+      cell
+    };
+  }
+
+  function loadLevel(idx) {
+    currentLevelIdx = idx;
+    const def = LEVELS[idx];
+    state = {
+      id: def.id,
+      name: def.name,
+      par: def.par,
+      tip: def.tip,
+      emitter: { ...def.emitter },
+      cores: def.cores.map((c) => ({ ...c })),
+      walls: def.walls.map((w) => ({ ...w })),
+      mirrors: def.mirrors.map((m) => ({
+        ...m,
+        visualAngle: m.angle * (Math.PI / 4)
+      }))
+    };
+    moves = 0;
+    levelSolved = false;
+    lastEnergizedCount = 0;
+    recomputeBeams();
+    updateHUD();
+    hideAllOverlays();
+  }
+
+  function hideAllOverlays() {
+    titleOverlay.classList.add("hidden");
+    sectorOverlay.classList.add("hidden");
+    completeOverlay.classList.add("hidden");
+    victoryOverlay.classList.add("hidden");
+  }
+
+  function updateHUD() {
+    const num = String(state.id).padStart(2, "0");
+    const total = String(LEVELS.length).padStart(2, "0");
+    hudSector.textContent = `${num} / ${total}`;
+    hudCores.textContent = `${energizedCores.size} / ${state.cores.length}`;
+    hudMoves.textContent = moves;
+    hudPar.textContent = state.par;
+    sectorTip.textContent = state.tip;
+  }
+
+  function recomputeBeams() {
+    beamSegments = [];
+    energizedCores = new Set();
+
+    const queue = [
+      {
+        x: state.emitter.x,
+        y: state.emitter.y,
+        dir: state.emitter.dir,
+        depth: 0
+      }
+    ];
+    const visited = new Set();
+    const MAX_DEPTH = 32;
+
+    while (queue.length > 0) {
+      const ray = queue.shift();
+      if (ray.depth > MAX_DEPTH) continue;
+      const key = `${ray.x},${ray.y},${ray.dir}`;
+      if (visited.has(key)) continue;
+      visited.add(key);
+
+      const { dx, dy } = DIRS[ray.dir];
+      let cx = ray.x;
+      let cy = ray.y;
+      let segStartX = cx;
+      let segStartY = cy;
+
+      for (let step = 0; step < 30; step++) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+
+        if (nx < 0 || nx >= GRID_COLS || ny < 0 || ny >= GRID_ROWS) {
+          // Stop at vault wall edge
+          beamSegments.push({
+            x1: segStartX,
+            y1: segStartY,
+            x2: cx + dx * 0.45,
+            y2: cy + dy * 0.45
+          });
+          break;
+        }
+
+        // Check wall
+        if (state.walls.some((w) => w.x === nx && w.y === ny)) {
+          beamSegments.push({
+            x1: segStartX,
+            y1: segStartY,
+            x2: nx - dx * 0.42,
+            y2: ny - dy * 0.42
+          });
+          spawnSparks(nx - dx * 0.42, ny - dy * 0.42, 4);
+          break;
+        }
+
+        // Check cryo core
+        const coreIdx = state.cores.findIndex((c) => c.x === nx && c.y === ny);
+        if (coreIdx !== -1) {
+          energizedCores.add(coreIdx);
+          beamSegments.push({ x1: segStartX, y1: segStartY, x2: nx, y2: ny });
+          break;
+        }
+
+        // Check mirror / splitter
+        const mirror = state.mirrors.find((m) => m.x === nx && m.y === ny);
+        if (mirror) {
+          beamSegments.push({ x1: segStartX, y1: segStartY, x2: nx, y2: ny });
+          const rdir = reflectDir(ray.dir, mirror.angle);
+          if (mirror.type === "splitter") {
+            // Transmit straight through
+            queue.push({ x: nx, y: ny, dir: ray.dir, depth: ray.depth + 1 });
+            // Reflect
+            if (rdir !== null) {
+              queue.push({ x: nx, y: ny, dir: rdir, depth: ray.depth + 1 });
+            }
+          } else {
+            if (rdir !== null) {
+              queue.push({ x: nx, y: ny, dir: rdir, depth: ray.depth + 1 });
+            } else {
+              // Grazing along mirror surface continues straight
+              queue.push({ x: nx, y: ny, dir: ray.dir, depth: ray.depth + 1 });
+            }
+          }
+          break;
+        }
+
+        cx = nx;
+        cy = ny;
+      }
+    }
+
+    if (energizedCores.size > lastEnergizedCount) {
+      window.cryoAudio.playCoreLock();
+    }
+    lastEnergizedCount = energizedCores.size;
+
+    updateHUD();
+
+    if (
+      !levelSolved &&
+      started &&
+      state.cores.length > 0 &&
+      energizedCores.size === state.cores.length
+    ) {
+      levelSolved = true;
+      handleSectorComplete();
+    }
+  }
+
+  function handleSectorComplete() {
+    window.cryoAudio.playSectorComplete();
+    const stars = moves <= state.par ? 3 : moves <= state.par + 2 ? 2 : 1;
+    const prev = progress[state.id] || 0;
+    if (stars > prev) {
+      progress[state.id] = stars;
+      saveProgress();
+    }
+    setTimeout(() => {
+      if (currentLevelIdx === LEVELS.length - 1) {
+        victoryOverlay.classList.remove("hidden");
+      } else {
+        completeTitle.textContent = `Sector ${String(state.id).padStart(2, "0")} Stabilized`;
+        completeMoves.textContent = moves;
+        completePar.textContent = state.par;
+        completeRating.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+        completeOverlay.classList.remove("hidden");
+      }
+    }, 450);
+  }
+
+  function spawnSparks(gx, gy, count) {
+    for (let i = 0; i < count; i++) {
+      if (sparkParticles.length > 80) break;
+      const a = Math.random() * Math.PI * 2;
+      const sp = 0.6 + Math.random() * 1.8;
+      sparkParticles.push({
+        gx,
+        gy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.6
+      });
+    }
+  }
+
+  function screenToCell(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const cx = Math.floor((px - layout.x) / layout.cell);
+    const cy = Math.floor((py - layout.y) / layout.cell);
+    if (cx < 0 || cx >= GRID_COLS || cy < 0 || cy >= GRID_ROWS) return null;
+    return { x: cx, y: cy };
+  }
+
+  function rotateMirrorAt(cell, delta) {
+    if (!cell || levelSolved) return;
+    const mirror = state.mirrors.find((m) => m.x === cell.x && m.y === cell.y);
+    if (!mirror) return;
+    mirror.angle = (mirror.angle + delta + 4) % 4;
+    moves++;
+    window.cryoAudio.playRotate();
+    spawnSparks(mirror.x, mirror.y, 6);
+    recomputeBeams();
+  }
+
+  // Rendering helpers
+  function cellCenter(gx, gy) {
+    return {
+      x: layout.x + (gx + 0.5) * layout.cell,
+      y: layout.y + (gy + 0.5) * layout.cell
+    };
+  }
+
+  function render(dt) {
+    animTime += dt;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    // 1. Vault frame & metallic floor
+    const { x, y, w, h, cell } = layout;
+    ctx.save();
+    ctx.fillStyle = "#081423";
+    ctx.fillRect(x - 10, y - 10, w + 20, h + 20);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 10, y - 10, w + 20, h + 20);
+
+    // Inner grid tiles
+    for (let r = 0; r < GRID_ROWS; r++) {
+      for (let c = 0; c < GRID_COLS; c++) {
+        const tx = x + c * cell;
+        const ty = y + r * cell;
+        ctx.fillStyle = (r + c) % 2 === 0 ? "#0a192c" : "#091626";
+        ctx.fillRect(tx, ty, cell, cell);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(tx, ty, cell, cell);
+      }
+    }
+
+    // Hover highlight
+    if (hoverCell && state) {
+      const hasMirror = state.mirrors.some(
+        (m) => m.x === hoverCell.x && m.y === hoverCell.y
+      );
+      if (hasMirror) {
+        const hx = x + hoverCell.x * cell;
+        const hy = y + hoverCell.y * cell;
+        ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+        ctx.fillRect(hx + 2, hy + 2, cell - 4, cell - 4);
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.7)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(hx + 3, hy + 3, cell - 6, cell - 6);
+      }
+    }
+
+    if (state) {
+      // 2. Solar-Thermal Heliostat Beams
+      ctx.save();
+      ctx.lineCap = "round";
+      const pulse = 0.85 + Math.sin(animTime * 6) * 0.15;
+      for (const seg of beamSegments) {
+        const p1 = cellCenter(seg.x1, seg.y1);
+        const p2 = cellCenter(seg.x2, seg.y2);
+
+        // Outer glow
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.26 * pulse})`;
+        ctx.lineWidth = Math.max(10, cell * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        // Mid beam
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = Math.max(4, cell * 0.08);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        // Hot core
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = Math.max(1.8, cell * 0.032);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Walls / Cryo Bulkheads
+      for (const wall of state.walls) {
+        const wx = x + wall.x * cell;
+        const wy = y + wall.y * cell;
+        const pad = Math.max(3, cell * 0.07);
+        ctx.fillStyle = "#162a42";
+        ctx.fillRect(wx + pad, wy + pad, cell - pad * 2, cell - pad * 2);
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(wx + pad, wy + pad, cell - pad * 2, cell - pad * 2);
+
+        // Subtle diagonal hazard stripe
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.beginPath();
+        ctx.moveTo(wx + pad + 4, wy + cell - pad - 4);
+        ctx.lineTo(wx + cell - pad - 4, wy + pad + 4);
+        ctx.stroke();
+      }
+
+      // 4. Emitter
+      drawEmitter(state.emitter);
+
+      // 5. Cryo Cores
+      state.cores.forEach((core, idx) => {
+        drawCore(core, energizedCores.has(idx));
+      });
+
+      // 6. Mirrors & Splitters
+      state.mirrors.forEach((m) => {
+        // Smooth visual rotation
+        const targetRad = m.angle * (Math.PI / 4);
+        let diff = targetRad - m.visualAngle;
+        while (diff > Math.PI / 2) diff -= Math.PI;
+        while (diff < -Math.PI / 2) diff += Math.PI;
+        m.visualAngle += diff * Math.min(1, dt * 16);
+        drawMirror(m);
+      });
+    }
+
+    // 7. Ambient frost particles
+    for (const p of frostParticles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.y > 1) {
+        p.y = 0;
+        p.x = Math.random();
+      }
+      if (p.x < 0) p.x = 1;
+      if (p.x > 1) p.x = 0;
+      ctx.fillStyle = `rgba(186, 230, 253, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x * rect.width, p.y * rect.height, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 8. Beam / Mirror sparks
+    for (let i = sparkParticles.length - 1; i >= 0; i--) {
+      const s = sparkParticles[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        sparkParticles.splice(i, 1);
+        continue;
+      }
+      s.gx += s.vx * dt * 0.4;
+      s.gy += s.vy * dt * 0.4;
+      const sp = cellCenter(s.gx, s.gy);
+      ctx.fillStyle = `rgba(253, 224, 71, ${s.life / s.maxLife})`;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEmitter(em) {
+    const { x, y } = cellCenter(em.x, em.y);
+    const r = layout.cell * 0.34;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Base ring
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing solar core
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.8);
+    g.addColorStop(0, "#fffbeb");
+    g.addColorStop(0.5, "#fbbf24");
+    g.addColorStop(1, "rgba(245, 158, 11, 0)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Direction chevron
+    const angle = em.dir * (Math.PI / 4);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath();
+    ctx.moveTo(r + 6, 0);
+    ctx.lineTo(r - 4, -5);
+    ctx.lineTo(r - 4, 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawCore(core, active) {
+    const { x, y } = cellCenter(core.x, core.y);
+    const r = layout.cell * 0.32;
+    const pulse = 0.9 + Math.sin(animTime * 5) * 0.1;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (active) {
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.9 * pulse);
+      glow.addColorStop(0, "rgba(52, 211, 153, 0.7)");
+      glow.addColorStop(1, "rgba(52, 211, 153, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.9 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Outer hexagonal housing
+    ctx.fillStyle = active ? "#064e3b" : "#0c253d";
+    ctx.strokeStyle = active ? "#34d399" : "#38bdf8";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner crystal
+    ctx.fillStyle = active ? "#a7f3d0" : "#7dd3fc";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawMirror(m) {
+    const { x, y } = cellCenter(m.x, m.y);
+    const len = layout.cell * 0.36;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Mount ring
+    ctx.strokeStyle =
+      m.type === "splitter"
+        ? "rgba(251, 191, 36, 0.35)"
+        : "rgba(56, 189, 248, 0.3)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, layout.cell * 0.28, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(m.visualAngle);
+
+    if (m.type === "splitter") {
+      // Translucent half-silvered prism bar
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.35;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // Solid reflective heliostat mirror
+      ctx.strokeStyle = "#0ea5e9";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-len, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+    }
+
+    // Center pivot
+    ctx.fillStyle = m.type === "splitter" ? "#fbbf24" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Sector Select UI
+  function buildSectorGrid() {
+    sectorGrid.innerHTML = "";
+    LEVELS.forEach((lvl, i) => {
+      const btn = document.createElement("button");
+      btn.className = "sector-tile" + (i === currentLevelIdx ? " active" : "");
+      const stars = progress[lvl.id] || 0;
+      const starStr = "★".repeat(stars) + "☆".repeat(3 - stars);
+      btn.innerHTML = `
+        <div class="sec-num">SECTOR ${String(lvl.id).padStart(2, "0")}</div>
+        <div class="sec-name">${lvl.name}</div>
+        <div class="sec-stars">${starStr}</div>
+      `;
+      btn.addEventListener("click", () => {
+        started = true;
+        loadLevel(i);
+      });
+      sectorGrid.appendChild(btn);
+    });
+  }
+
+  // Event listeners
+  window.addEventListener("resize", resizeCanvas);
+
+  canvas.addEventListener("mousemove", (e) => {
+    hoverCell = screenToCell(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("mouseleave", () => {
+    hoverCell = null;
+  });
+  canvas.addEventListener("click", (e) => {
+    if (!started) return;
+    const cell = screenToCell(e.clientX, e.clientY);
+    rotateMirrorAt(cell, e.shiftKey ? -1 : 1);
+  });
+  canvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    if (!started) return;
+    const cell = screenToCell(e.clientX, e.clientY);
+    rotateMirrorAt(cell, -1);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "r" || e.key === "R") {
+      if (started) loadLevel(currentLevelIdx);
+    } else if (e.key === "m" || e.key === "M") {
+      const muted = window.cryoAudio.toggleMute();
+      document.getElementById("btnAudio").classList.toggle("muted", muted);
+    } else if ((e.key === "Enter" || e.key === " ") && !completeOverlay.classList.contains("hidden")) {
+      loadLevel(currentLevelIdx + 1);
+    }
+  });
+
+  // Buttons
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    started = true;
+    window.cryoAudio.ensureContext();
+    hideAllOverlays();
+    recomputeBeams();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    loadLevel(currentLevelIdx);
+  });
+
+  document.getElementById("btnAudio").addEventListener("click", (e) => {
+    const muted = window.cryoAudio.toggleMute();
+    e.currentTarget.classList.toggle("muted", muted);
+  });
+
+  document.getElementById("btnMenu").addEventListener("click", () => {
+    buildSectorGrid();
+    sectorOverlay.classList.remove("hidden");
+  });
+
+  document.getElementById("btnCloseSectors").addEventListener("click", () => {
+    sectorOverlay.classList.add("hidden");
+  });
+
+  document.getElementById("btnReplay").addEventListener("click", () => {
+    loadLevel(currentLevelIdx);
+  });
+
+  document.getElementById("btnNext").addEventListener("click", () => {
+    loadLevel(Math.min(LEVELS.length - 1, currentLevelIdx + 1));
+  });
+
+  document.getElementById("btnVictoryMenu").addEventListener("click", () => {
+    victoryOverlay.classList.add("hidden");
+    buildSectorGrid();
+    sectorOverlay.classList.remove("hidden");
+  });
+
+  document.getElementById("btnRestartAll").addEventListener("click", () => {
+    started = true;
+    loadLevel(0);
+  });
+
+  // Main loop
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    render(dt);
+    requestAnimationFrame(loop);
+  }
+
+  // Boot
+  resizeCanvas();
+  loadLevel(0);
+  titleOverlay.classList.remove("hidden");
+  requestAnimationFrame(loop);
+})();

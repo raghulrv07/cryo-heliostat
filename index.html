@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cryo Heliostat — Cryogenic Storage Vault</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud-bar" id="hudBar">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">CRYO HELIOSTAT</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">SECTOR</span>
+          <span class="stat-value" id="hudSector">01 / 05</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">CORES</span>
+          <span class="stat-value" id="hudCores">0 / 1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">MOVES</span>
+          <span class="stat-value" id="hudMoves">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">PAR</span>
+          <span class="stat-value" id="hudPar">2</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button class="hud-btn" id="btnReset" title="Reset Sector (R)">↻ RESET</button>
+        <button class="hud-btn" id="btnAudio" title="Toggle Audio (M)">♪ AUDIO</button>
+        <button class="hud-btn" id="btnMenu" title="Sector Select">☰ SECTORS</button>
+      </div>
+    </header>
+
+    <main class="viewport">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Title Overlay -->
+      <div class="overlay" id="titleOverlay">
+        <div class="overlay-card title-card">
+          <div class="badge">PHASE 1 // GAME FOUNDATION</div>
+          <h1 class="game-title">CRYO<br /><span>HELIOSTAT</span></h1>
+          <p class="subtitle">
+            Futuristic cryogenic storage vault.<br />
+            Align solar-thermal heliostat mirrors to energize every frozen cryo-core.
+          </p>
+          <div class="controls-hint">
+            <span><strong>CLICK</strong> Rotate CW</span>
+            <span><strong>RIGHT-CLICK</strong> Rotate CCW</span>
+            <span><strong>R</strong> Reset</span>
+          </div>
+          <button class="primary-btn" id="btnPlay">INITIALIZE VAULT</button>
+        </div>
+      </div>
+
+      <!-- Sector Select Overlay -->
+      <div class="overlay hidden" id="sectorOverlay">
+        <div class="overlay-card">
+          <div class="badge">VAULT DIRECTORY</div>
+          <h2>Select Sector</h2>
+          <div class="sector-grid" id="sectorGrid"></div>
+          <button class="secondary-btn" id="btnCloseSectors">BACK</button>
+        </div>
+      </div>
+
+      <!-- Sector Complete Overlay -->
+      <div class="overlay hidden" id="completeOverlay">
+        <div class="overlay-card">
+          <div class="badge success">THERMAL LOCK ACHIEVED</div>
+          <h2 id="completeTitle">Sector 01 Stabilized</h2>
+          <div class="complete-stats">
+            <div>
+              <span class="stat-label">MOVES</span>
+              <span class="stat-value" id="completeMoves">0</span>
+            </div>
+            <div>
+              <span class="stat-label">PAR</span>
+              <span class="stat-value" id="completePar">0</span>
+            </div>
+            <div>
+              <span class="stat-label">RATING</span>
+              <span class="stat-value" id="completeRating">★★★</span>
+            </div>
+          </div>
+          <div class="overlay-buttons">
+            <button class="secondary-btn" id="btnReplay">REPLAY</button>
+            <button class="primary-btn" id="btnNext">NEXT SECTOR</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div class="overlay hidden" id="victoryOverlay">
+        <div class="overlay-card">
+          <div class="badge success">ALL SECTORS STABILIZED</div>
+          <h2>Cryo Vault Online</h2>
+          <p class="subtitle">
+            Every heliostat array is locked and all cryogenic cores are energized.
+          </p>
+          <div class="overlay-buttons">
+            <button class="secondary-btn" id="btnVictoryMenu">SECTORS</button>
+            <button class="primary-btn" id="btnRestartAll">PLAY AGAIN</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-tip">
+      <span id="sectorTip">Sector 01: Click the heliostat mirror to redirect the beam into the cryo core.</span>
+    </footer>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
