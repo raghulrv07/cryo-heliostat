@@ -84,6 +84,7 @@
   let empTimer = 8.0;
   let empWave = null;
   let sectorElapsed = 0;
+  let transitionAlpha = 0;
   let beamSegments = [];
   let bouncePoints = [];
   let energizedCores = new Set();
@@ -227,6 +228,7 @@
     empTimer = 8.0;
     empWave = null;
     sectorElapsed = 0;
+    transitionAlpha = 0.85;
     tutStepIdx = 0;
     tutDismissed = false;
     recomputeBeams();
@@ -788,6 +790,23 @@
       ctx.beginPath();
       ctx.arc(sp.x, sp.y, 2.2, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // 9. Subtle frost edge vignette
+    const vig = ctx.createRadialGradient(
+      rect.width / 2, rect.height / 2, Math.min(rect.width, rect.height) * 0.35,
+      rect.width / 2, rect.height / 2, Math.max(rect.width, rect.height) * 0.72
+    );
+    vig.addColorStop(0, "rgba(186, 230, 253, 0)");
+    vig.addColorStop(1, "rgba(56, 189, 248, 0.08)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+
+    // 10. Smooth sector screen transition fade
+    if (transitionAlpha > 0.01) {
+      transitionAlpha = Math.max(0, transitionAlpha - dt * 2.2);
+      ctx.fillStyle = `rgba(3, 8, 16, ${transitionAlpha})`;
+      ctx.fillRect(0, 0, rect.width, rect.height);
     }
 
     ctx.restore();
