@@ -77,6 +77,9 @@
   let state = null;
   let hoverCell = null;
   let selectedMirrorIdx = 0;
+  let lastUsedSwitch = null;
+  let empTimer = 8.0;
+  let empWave = null;
   let beamSegments = [];
   let bouncePoints = [];
   let energizedCores = new Set();
@@ -165,13 +168,17 @@
       switches: (def.switches || []).map((s) => ({
         ...s,
         spin: 0,
-        targetSpin: 0
+        targetSpin: 0,
+        lockedTimer: 0
       }))
     };
     moves = 0;
     levelSolved = false;
     lastEnergizedCount = 0;
     selectedMirrorIdx = 0;
+    lastUsedSwitch = null;
+    empTimer = 8.0;
+    empWave = null;
     recomputeBeams();
     updateHUD();
     hideAllOverlays();
@@ -362,6 +369,11 @@
     // Check frost-valve switch first
     const sw = state.switches.find((s) => s.x === cell.x && s.y === cell.y);
     if (sw && state.mirrors[sw.targetMirror]) {
+      if (sw.lockedTimer > 0) {
+        spawnSparks(sw.x, sw.y, 4);
+        return;
+      }
+      lastUsedSwitch = sw;
       sw.targetSpin += delta * (Math.PI / 2);
       selectedMirrorIdx = sw.targetMirror;
       const mirror = state.mirrors[sw.targetMirror];
@@ -589,9 +601,37 @@
       // 6b. Frost-Valve Switches & Linked Conduit Lines
       state.switches.forEach((sw) => {
         sw.spin += (sw.targetSpin - sw.spin) * Math.min(1, dt * 12);
+        if (sw.lockedTimer > 0) sw.lockedTimer = Math.max(0, sw.lockedTimer - dt);
         const isHovered = hoverCell && hoverCell.x === sw.x && hoverCell.y === sw.y;
         drawSwitch(sw, isHovered);
       });
+
+      // 6c. Periodic EMP Pulse (temporarily locks most recently used switch)
+      if (started && !levelSolved && state.switches.length > 0) {
+        empTimer -= dt;
+        if (empTimer <= 0) {
+          empTimer = 9.0;
+          const target = lastUsedSwitch || state.switches[0];
+          target.lockedTimer = 3.0;
+          empWave = { x: target.x, y: target.y, r: 0, alpha: 0.9 };
+        }
+      }
+      if (empWave) {
+        empWave.r += dt * layout.cell * 5.5;
+        empWave.alpha -= dt * 1.15;
+        if (empWave.alpha <= 0) {
+          empWave = null;
+        } else {
+          const ep = cellCenter(empWave.x, empWave.y);
+          ctx.save();
+          ctx.strokeStyle = `rgba(244, 63, 94, ${empWave.alpha})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(ep.x, ep.y, empWave.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
     }
 
     // 7. Ambient frost particles
@@ -714,13 +754,23 @@
 
     ctx.translate(p.x, p.y);
     // Valve housing
-    ctx.fillStyle = isHovered ? "#133454" : "#0b2238";
-    ctx.strokeStyle = isHovered ? "#a5f3fc" : "#38bdf8";
+    const isLocked = sw.lockedTimer > 0;
+    ctx.fillStyle = isLocked ? "#3b1020" : isHovered ? "#133454" : "#0b2238";
+    ctx.strokeStyle = isLocked ? "#fb7185" : isHovered ? "#a5f3fc" : "#38bdf8";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    // EMP lock countdown ring
+    if (isLocked) {
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, -Math.PI / 2, -Math.PI / 2 + (sw.lockedTimer / 3.0) * Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Rotating frost-valve wheel spokes
     ctx.rotate(sw.spin);
