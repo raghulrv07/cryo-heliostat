@@ -78,6 +78,7 @@
   let hoverCell = null;
   let selectedMirrorIdx = 0;
   let beamSegments = [];
+  let bouncePoints = [];
   let energizedCores = new Set();
   let hitMirrors = new Set();
   let lastEnergizedCount = 0;
@@ -185,6 +186,7 @@
 
   function recomputeBeams() {
     beamSegments = [];
+    bouncePoints = [];
     energizedCores = new Set();
     hitMirrors = new Set();
 
@@ -252,6 +254,7 @@
         if (mirrorIdx !== -1) {
           const mirror = state.mirrors[mirrorIdx];
           hitMirrors.add(mirrorIdx);
+          bouncePoints.push({ x: nx, y: ny, type: mirror.type });
           beamSegments.push({ x1: segStartX, y1: segStartY, x2: nx, y2: ny });
           const rdir = reflectDir(ray.dir, mirror.angle);
           if (mirror.type === "splitter") {
@@ -465,6 +468,38 @@
         ctx.moveTo(p1.x, p1.y);
         ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
+
+        // Traveling photon pulse showing direction of light propagation
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 12) {
+          const t = (animTime * 1.45) % 1;
+          const fx = p1.x + dx * t;
+          const fy = p1.y + dy * t;
+          const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 9);
+          fg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+          fg.addColorStop(0.5, "rgba(251, 191, 36, 0.55)");
+          fg.addColorStop(1, "rgba(251, 191, 36, 0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Specular bounce flares at reflection / split points
+      for (const bp of bouncePoints) {
+        const p = cellCenter(bp.x, bp.y);
+        const fr = (bp.type === "splitter" ? 16 : 12) + Math.sin(animTime * 10) * 2;
+        const bg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, fr);
+        bg.addColorStop(0, "rgba(255, 251, 235, 0.9)");
+        bg.addColorStop(0.45, "rgba(251, 191, 36, 0.45)");
+        bg.addColorStop(1, "rgba(251, 191, 36, 0)");
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, fr, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
 
