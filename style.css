@@ -167,6 +167,77 @@ body {
   cursor: pointer;
 }
 
+/* =========================================================
+   PHASE 15 — LEVEL 1 ON-SCREEN TUTORIAL BANNER
+   ========================================================= */
+.tutorial-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  max-width: min(680px, 92%);
+  background: rgba(8, 22, 38, 0.92);
+  border: 1px solid var(--border-bright);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(56, 189, 248, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+.tutorial-banner.hidden {
+  display: none;
+}
+
+.tut-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.tut-step {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--beam);
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  white-space: nowrap;
+}
+
+.tut-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tut-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(15, 35, 58, 0.9);
+  color: var(--cryo-bright);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.tut-btn:hover {
+  border-color: var(--border-bright);
+}
+
+.tut-dismiss {
+  color: var(--text-muted);
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

@@ -109,6 +109,48 @@
     });
   }
 
+  const tutorialBanner = document.getElementById("tutorialBanner");
+  const tutStepBadge = document.getElementById("tutStepBadge");
+  const tutText = document.getElementById("tutText");
+  const btnTutNext = document.getElementById("btnTutNext");
+  const btnTutDismiss = document.getElementById("btnTutDismiss");
+
+  const TUTORIAL_STEPS = [
+    "Follow the amber solar beam from the emitter to the heliostat mirror.",
+    "Left-click the mirror (or press E / Space) to rotate it 45° clockwise; right-click or Q for counter-clockwise.",
+    "Align the mirror to a / angle so the beam travels north and energizes the cryo-core!"
+  ];
+  let tutStepIdx = 0;
+  let tutDismissed = false;
+
+  function updateTutorialBanner() {
+    if (!tutorialBanner) return;
+    const show = started && state && state.id === 1 && !levelSolved && !tutDismissed;
+    tutorialBanner.classList.toggle("hidden", !show);
+    if (show) {
+      tutStepBadge.textContent = `STEP ${tutStepIdx + 1} / ${TUTORIAL_STEPS.length}`;
+      tutText.textContent = TUTORIAL_STEPS[tutStepIdx];
+      btnTutNext.textContent = tutStepIdx < TUTORIAL_STEPS.length - 1 ? "NEXT →" : "GOT IT";
+    }
+  }
+
+  if (btnTutNext) {
+    btnTutNext.addEventListener("click", () => {
+      if (tutStepIdx < TUTORIAL_STEPS.length - 1) {
+        tutStepIdx++;
+      } else {
+        tutDismissed = true;
+      }
+      updateTutorialBanner();
+    });
+  }
+  if (btnTutDismiss) {
+    btnTutDismiss.addEventListener("click", () => {
+      tutDismissed = true;
+      updateTutorialBanner();
+    });
+  }
+
   // Persistence for best star ratings
   const STORAGE_KEY = "cryo_heliostat_progress_v1";
   let progress = {};
@@ -185,8 +227,11 @@
     empTimer = 8.0;
     empWave = null;
     sectorElapsed = 0;
+    tutStepIdx = 0;
+    tutDismissed = false;
     recomputeBeams();
     updateHUD();
+    updateTutorialBanner();
     hideAllOverlays();
   }
 
@@ -1196,6 +1241,7 @@
       window.cryoAudio.ensureContext();
       hideAllOverlays();
       recomputeBeams();
+      updateTutorialBanner();
     });
   }
 
