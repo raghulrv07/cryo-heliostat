@@ -434,23 +434,40 @@
       }
       ctx.restore();
 
-      // 3. Walls / Cryo Bulkheads
+      // 3. Ice Walls / Cryo Bulkheads
       for (const wall of state.walls) {
         const wx = x + wall.x * cell;
         const wy = y + wall.y * cell;
-        const pad = Math.max(3, cell * 0.07);
-        ctx.fillStyle = "#162a42";
-        ctx.fillRect(wx + pad, wy + pad, cell - pad * 2, cell - pad * 2);
-        ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(wx + pad, wy + pad, cell - pad * 2, cell - pad * 2);
+        const pad = Math.max(3, cell * 0.06);
+        const bw = cell - pad * 2;
+        const bh = cell - pad * 2;
 
-        // Subtle diagonal hazard stripe
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+        // Crystalline ice-wall gradient
+        const wg = ctx.createLinearGradient(wx + pad, wy + pad, wx + pad + bw, wy + pad + bh);
+        wg.addColorStop(0, "#1f4769");
+        wg.addColorStop(0.5, "#14314c");
+        wg.addColorStop(1, "#0d2136");
+        ctx.fillStyle = wg;
+        ctx.fillRect(wx + pad, wy + pad, bw, bh);
+
+        // Frosted inner facet highlight
+        ctx.fillStyle = "rgba(186, 230, 253, 0.14)";
         ctx.beginPath();
-        ctx.moveTo(wx + pad + 4, wy + cell - pad - 4);
-        ctx.lineTo(wx + cell - pad - 4, wy + pad + 4);
-        ctx.stroke();
+        ctx.moveTo(wx + pad, wy + pad);
+        ctx.lineTo(wx + pad + bw, wy + pad);
+        ctx.lineTo(wx + pad + bw * 0.65, wy + pad + bh * 0.35);
+        ctx.lineTo(wx + pad, wy + pad + bh * 0.6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer rim
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(wx + pad, wy + pad, bw, bh);
+
+        // Subtle glowing cryo core vent dot
+        ctx.fillStyle = "rgba(56, 189, 248, 0.5)";
+        ctx.fillRect(wx + cell * 0.5 - 3, wy + cell * 0.5 - 1.5, 6, 3);
       }
 
       // 4. Emitter
@@ -507,6 +524,67 @@
     }
 
     ctx.restore();
+  }
+
+  function drawVaultBorderMachinery(x, y, w, h, cell) {
+    // Glowing inner border frame
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.48)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 10, y - 10, w + 20, h + 20);
+
+    // Outer steel rim
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 18, y - 18, w + 36, h + 36);
+
+    // Corner cryo stanchions with glowing status LEDs
+    const corners = [
+      { cx: x - 14, cy: y - 14 },
+      { cx: x + w + 14, cy: y - 14 },
+      { cx: x - 14, cy: y + h + 14 },
+      { cx: x + w + 14, cy: y + h + 14 }
+    ];
+    const ledPulse = 0.55 + Math.sin(animTime * 4) * 0.45;
+    for (const c of corners) {
+      ctx.fillStyle = "#162d47";
+      ctx.fillRect(c.cx - 6, c.cy - 6, 12, 12);
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.5)";
+      ctx.strokeRect(c.cx - 6, c.cy - 6, 12, 12);
+      ctx.fillStyle = `rgba(56, 189, 248, ${ledPulse})`;
+      ctx.beginPath();
+      ctx.arc(c.cx, c.cy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Top & bottom cryogenic cooling pipes with glowing light strips
+    const pipeCount = Math.max(3, Math.floor(w / (cell * 2.5)));
+    for (let i = 1; i < pipeCount; i++) {
+      const px = x + (w * i) / pipeCount;
+      ctx.fillStyle = "#11253c";
+      ctx.fillRect(px - 14, y - 17, 28, 7);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.fillRect(px - 10, y - 14.5, 20, 2);
+
+      ctx.fillStyle = "#11253c";
+      ctx.fillRect(px - 14, y + h + 10, 28, 7);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.fillRect(px - 10, y + h + 12.5, 20, 2);
+    }
+
+    // Left & right conduit clamps
+    const sideCount = Math.max(2, Math.floor(h / (cell * 2.2)));
+    for (let i = 1; i < sideCount; i++) {
+      const py = y + (h * i) / sideCount;
+      ctx.fillStyle = "#11253c";
+      ctx.fillRect(x - 17, py - 10, 7, 20);
+      ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
+      ctx.fillRect(x - 14.5, py - 6, 2, 12);
+
+      ctx.fillStyle = "#11253c";
+      ctx.fillRect(x + w + 10, py - 10, 7, 20);
+      ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
+      ctx.fillRect(x + w + 12.5, py - 6, 2, 12);
+    }
   }
 
   function drawEmitter(em) {
