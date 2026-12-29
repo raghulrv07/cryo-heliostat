@@ -150,7 +150,13 @@
       par: def.par,
       tip: def.tip,
       emitter: { ...def.emitter },
-      cores: def.cores.map((c) => ({ ...c })),
+      cores: def.cores.map((c, idx) => ({
+        ...c,
+        charge: 0,
+        railAxis: idx % 2 === 0 ? "y" : "x",
+        railAmp: def.id >= 2 ? 0.16 : 0,
+        railSpeed: 1.4 + idx * 0.35
+      })),
       walls: def.walls.map((w) => ({ ...w })),
       mirrors: def.mirrors.map((m) => ({
         ...m,
@@ -542,9 +548,11 @@
       // 4. Emitter
       drawEmitter(state.emitter);
 
-      // 5. Cryo Cores
+      // 5. Moving Cryo Energy Collectors
       state.cores.forEach((core, idx) => {
-        drawCore(core, energizedCores.has(idx));
+        const isLit = energizedCores.has(idx);
+        core.charge = Math.max(0, Math.min(1, core.charge + (isLit ? dt * 0.9 : -dt * 0.35)));
+        drawCore(core, isLit);
       });
 
       // 6. Heliostat Mirrors & Splitters
@@ -696,11 +704,34 @@
   }
 
   function drawCore(core, active) {
-    const { x, y } = cellCenter(core.x, core.y);
+    const base = cellCenter(core.x, core.y);
+    const offsetPx = core.railAmp
+      ? Math.sin(animTime * core.railSpeed) * layout.cell * core.railAmp
+      : 0;
+    const x = base.x + (core.railAxis === "x" ? offsetPx : 0);
+    const y = base.y + (core.railAxis === "y" ? offsetPx : 0);
     const r = layout.cell * 0.32;
     const pulse = 0.9 + Math.sin(animTime * 5) * 0.1;
 
     ctx.save();
+
+    // Glowing cryo slide rail underneath moving collector
+    if (core.railAmp > 0) {
+      const span = layout.cell * (core.railAmp + 0.18);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      if (core.railAxis === "x") {
+        ctx.moveTo(base.x - span, base.y);
+        ctx.lineTo(base.x + span, base.y);
+      } else {
+        ctx.moveTo(base.x, base.y - span);
+        ctx.lineTo(base.x, base.y + span);
+      }
+      ctx.stroke();
+    }
+
     ctx.translate(x, y);
 
     if (active) {
@@ -728,6 +759,15 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Charge lock progress ring (fills while illuminated)
+    if (core.charge > 0.01) {
+      ctx.strokeStyle = core.charge >= 0.99 ? "#a7f3d0" : "#fbbf24";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, -Math.PI / 2, -Math.PI / 2 + core.charge * Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Inner crystal
     ctx.fillStyle = active ? "#a7f3d0" : "#7dd3fc";
