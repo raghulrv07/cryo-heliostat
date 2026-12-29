@@ -204,7 +204,7 @@
         charge: 0,
         railAxis: idx % 2 === 0 ? "y" : "x",
         railAmp: def.id === 1 ? 0.14 : 0.16,
-        railSpeed: 1.4 + idx * 0.35
+        railSpeed: 1.4 + (def.id - 1) * 0.25 + idx * 0.35
       })),
       walls: def.walls.map((w) => ({ ...w })),
       fractures: (def.fractures || []).map((f) => ({ ...f })),
@@ -718,7 +718,7 @@
       if (started && !levelSolved && state.switches.length > 0) {
         empTimer -= dt;
         if (empTimer <= 0) {
-          empTimer = 9.0;
+          empTimer = state.id >= 3 ? 6.5 : 7.5;
           const target = lastUsedSwitch || state.switches[0];
           target.lockedTimer = 3.0;
           empWave = { x: target.x, y: target.y, r: 0, alpha: 0.9 };

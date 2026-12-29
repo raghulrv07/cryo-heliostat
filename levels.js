@@ -28,7 +28,7 @@ const LEVELS = [
     id: 2,
     name: "Cryo Corridor",
     par: 3,
-    tip: "Sector 02: Split the beam into upper and lower lanes to illuminate both moving cryo-cores.",
+    tip: "Sector 02: Split the beam across both lanes while dodging frost fractures and tighter EMP timing.",
     emitter: { x: 1, y: 4, dir: 0 },
     cores: [
       { x: 10, y: 1 },
@@ -39,7 +39,7 @@ const LEVELS = [
       { x: 3, y: 6 }, { x: 4, y: 6 }
     ],
     fractures: [
-      { x: 5, y: 6 }, { x: 10, y: 4 }
+      { x: 5, y: 6 }, { x: 10, y: 4 }, { x: 3, y: 2 }
     ],
     mirrors: [
       { x: 5, y: 4, angle: 0, type: "splitter" }, // target: 3 (/)
