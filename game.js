@@ -79,6 +79,7 @@
   let selectedMirrorIdx = 0;
   let beamSegments = [];
   let energizedCores = new Set();
+  let hitMirrors = new Set();
   let lastEnergizedCount = 0;
   let moves = 0;
   let levelSolved = false;
@@ -185,6 +186,7 @@
   function recomputeBeams() {
     beamSegments = [];
     energizedCores = new Set();
+    hitMirrors = new Set();
 
     const queue = [
       {
@@ -246,8 +248,10 @@
         }
 
         // Check mirror / splitter
-        const mirror = state.mirrors.find((m) => m.x === nx && m.y === ny);
-        if (mirror) {
+        const mirrorIdx = state.mirrors.findIndex((m) => m.x === nx && m.y === ny);
+        if (mirrorIdx !== -1) {
+          const mirror = state.mirrors[mirrorIdx];
+          hitMirrors.add(mirrorIdx);
           beamSegments.push({ x1: segStartX, y1: segStartY, x2: nx, y2: ny });
           const rdir = reflectDir(ray.dir, mirror.angle);
           if (mirror.type === "splitter") {
@@ -508,15 +512,15 @@
         drawCore(core, energizedCores.has(idx));
       });
 
-      // 6. Mirrors & Splitters
-      state.mirrors.forEach((m) => {
+      // 6. Heliostat Mirrors & Splitters
+      state.mirrors.forEach((m, idx) => {
         // Smooth visual rotation
         const targetRad = m.angle * (Math.PI / 4);
         let diff = targetRad - m.visualAngle;
         while (diff > Math.PI / 2) diff -= Math.PI;
         while (diff < -Math.PI / 2) diff += Math.PI;
         m.visualAngle += diff * Math.min(1, dt * 16);
-        drawMirror(m);
+        drawMirror(m, hitMirrors.has(idx));
       });
     }
 
@@ -699,39 +703,80 @@
     ctx.restore();
   }
 
-  function drawMirror(m) {
+  function drawMirror(m, isLit) {
     const { x, y } = cellCenter(m.x, m.y);
     const len = layout.cell * 0.36;
+    const baseR = layout.cell * 0.30;
 
     ctx.save();
     ctx.translate(x, y);
 
-    // Mount ring
-    ctx.strokeStyle =
-      m.type === "splitter"
-        ? "rgba(251, 191, 36, 0.35)"
-        : "rgba(56, 189, 248, 0.3)";
+    // Active solar reflection halo when beam hits mirror
+    if (isLit) {
+      const hg = ctx.createRadialGradient(0, 0, 2, 0, 0, baseR * 1.45);
+      hg.addColorStop(0, "rgba(251, 191, 36, 0.38)");
+      hg.addColorStop(1, "rgba(251, 191, 36, 0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Armored octagonal mount pedestal
+    ctx.fillStyle = "#0e2035";
+    ctx.strokeStyle = isLit
+      ? "rgba(251, 191, 36, 0.65)"
+      : m.type === "splitter"
+        ? "rgba(251, 191, 36, 0.38)"
+        : "rgba(56, 189, 248, 0.38)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(0, 0, layout.cell * 0.28, 0, Math.PI * 2);
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i + Math.PI / 8;
+      const px = Math.cos(a) * baseR;
+      const py = Math.sin(a) * baseR;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
+    // Calibrated 45-degree azimuth tick marks
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (baseR - 4), Math.sin(a) * (baseR - 4));
+      ctx.lineTo(Math.cos(a) * (baseR + 1), Math.sin(a) * (baseR + 1));
+      ctx.stroke();
+    }
+
     ctx.rotate(m.visualAngle);
+
+    // Servo actuator cradle arms
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.55, 5);
+    ctx.lineTo(len * 0.55, 5);
+    ctx.stroke();
 
     if (m.type === "splitter") {
       // Translucent half-silvered prism bar
       ctx.strokeStyle = "#fbbf24";
       ctx.lineWidth = 7;
       ctx.lineCap = "round";
-      ctx.globalAlpha = 0.35;
+      ctx.globalAlpha = isLit ? 0.55 : 0.35;
       ctx.beginPath();
       ctx.moveTo(-len, 0);
       ctx.lineTo(len, 0);
       ctx.stroke();
 
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "#e0f2fe";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = isLit ? "#fef3c7" : "#e0f2fe";
+      ctx.lineWidth = 2.6;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(-len, 0);
@@ -739,16 +784,17 @@
       ctx.stroke();
       ctx.setLineDash([]);
     } else {
-      // Solid reflective heliostat mirror
-      ctx.strokeStyle = "#0ea5e9";
-      ctx.lineWidth = 7;
+      // Solid reflective heliostat mirror housing
+      ctx.strokeStyle = isLit ? "#f59e0b" : "#0ea5e9";
+      ctx.lineWidth = 7.5;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(-len, 0);
       ctx.lineTo(len, 0);
       ctx.stroke();
 
-      ctx.strokeStyle = "#e0f2fe";
+      // Mirror specular glass face
+      ctx.strokeStyle = isLit ? "#fffbeb" : "#e0f2fe";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(-len, 0);
@@ -756,11 +802,14 @@
       ctx.stroke();
     }
 
-    // Center pivot
-    ctx.fillStyle = m.type === "splitter" ? "#fbbf24" : "#38bdf8";
+    // Center gimbal hub
+    ctx.fillStyle = "#1e293b";
+    ctx.strokeStyle = m.type === "splitter" || isLit ? "#fbbf24" : "#38bdf8";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
 
     ctx.restore();
   }
