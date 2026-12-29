@@ -9,18 +9,20 @@ const GRID_ROWS = 8;
 const LEVELS = [
   {
     id: 1,
-    name: "First Light",
+    name: "First Light (Tutorial)",
     par: 1,
-    tip: "Sector 01: Click the heliostat mirror to redirect the beam north into the cryo-core.",
-    emitter: { x: 1, y: 4, dir: 0 },
+    tip: "Tutorial: Click the highlighted heliostat mirror once (or right-click) to bounce the solar beam north into the cryo-core.",
+    emitter: { x: 2, y: 4, dir: 0 },
     cores: [{ x: 6, y: 1 }],
     walls: [
-      { x: 3, y: 1 }, { x: 3, y: 2 },
+      { x: 4, y: 1 }, { x: 4, y: 2 },
       { x: 9, y: 5 }, { x: 9, y: 6 }
     ],
+    fractures: [],
     mirrors: [
       { x: 6, y: 4, angle: 0, type: "mirror" } // target: 3 (/)
-    ]
+    ],
+    switches: []
   },
   {
     id: 2,
