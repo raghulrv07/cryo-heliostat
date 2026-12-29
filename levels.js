@@ -33,6 +33,9 @@ const LEVELS = [
       { x: 7, y: 2 }, { x: 7, y: 3 }, { x: 7, y: 4 },
       { x: 3, y: 5 }, { x: 3, y: 6 }
     ],
+    fractures: [
+      { x: 9, y: 2 }, { x: 2, y: 4 }
+    ],
     mirrors: [
       { x: 5, y: 2, angle: 0, type: "mirror" }, // target: 1 (\)
       { x: 5, y: 6, angle: 2, type: "mirror" }  // target: 1 (\)
@@ -51,6 +54,9 @@ const LEVELS = [
     walls: [
       { x: 7, y: 1 }, { x: 7, y: 2 },
       { x: 2, y: 6 }, { x: 3, y: 6 }
+    ],
+    fractures: [
+      { x: 5, y: 6 }, { x: 9, y: 2 }
     ],
     mirrors: [
       { x: 5, y: 4, angle: 0, type: "splitter" }, // target: 3 (/)
@@ -73,6 +79,9 @@ const LEVELS = [
     walls: [
       { x: 7, y: 4 }, { x: 8, y: 4 },
       { x: 3, y: 4 }, { x: 3, y: 5 }
+    ],
+    fractures: [
+      { x: 5, y: 0 }, { x: 7, y: 6 }, { x: 10, y: 4 }
     ],
     mirrors: [
       { x: 1, y: 2, angle: 1, type: "mirror" },   // target: 3 (/)
@@ -98,6 +107,9 @@ const LEVELS = [
     walls: [
       { x: 6, y: 1 }, { x: 6, y: 2 }, { x: 6, y: 3 },
       { x: 2, y: 2 }, { x: 10, y: 3 }, { x: 10, y: 4 }
+    ],
+    fractures: [
+      { x: 4, y: 6 }, { x: 8, y: 2 }, { x: 1, y: 6 }
     ],
     mirrors: [
       { x: 4, y: 4, angle: 1, type: "splitter" }, // target: 3 (/)

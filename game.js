@@ -161,6 +161,7 @@
         railSpeed: 1.4 + idx * 0.35
       })),
       walls: def.walls.map((w) => ({ ...w })),
+      fractures: (def.fractures || []).map((f) => ({ ...f })),
       mirrors: def.mirrors.map((m) => ({
         ...m,
         visualAngle: m.angle * (Math.PI / 4)
@@ -256,6 +257,18 @@
             y2: ny - dy * 0.42
           });
           spawnSparks(nx - dx * 0.42, ny - dy * 0.42, 4);
+          break;
+        }
+
+        // Check frost fracture hazard (shatters/absorbs beam)
+        if (state.fractures.some((f) => f.x === nx && f.y === ny)) {
+          beamSegments.push({
+            x1: segStartX,
+            y1: segStartY,
+            x2: nx,
+            y2: ny
+          });
+          spawnSparks(nx, ny, 6);
           break;
         }
 
@@ -575,6 +588,36 @@
         // Subtle glowing cryo core vent dot
         ctx.fillStyle = "rgba(56, 189, 248, 0.5)";
         ctx.fillRect(wx + cell * 0.5 - 3, wy + cell * 0.5 - 1.5, 6, 3);
+      }
+
+      // 3b. Brittle Frost Fracture Hazards
+      for (const frac of state.fractures) {
+        const fx = x + frac.x * cell;
+        const fy = y + frac.y * cell;
+        const pad = Math.max(4, cell * 0.08);
+        const pulse = 0.45 + Math.sin(animTime * 4 + frac.x + frac.y) * 0.25;
+
+        ctx.save();
+        ctx.fillStyle = `rgba(244, 63, 94, ${0.08 * pulse})`;
+        ctx.fillRect(fx + pad, fy + pad, cell - pad * 2, cell - pad * 2);
+        ctx.strokeStyle = `rgba(248, 113, 113, ${0.5 * pulse})`;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(fx + pad, fy + pad, cell - pad * 2, cell - pad * 2);
+        ctx.setLineDash([]);
+
+        // Jagged brittle ice fissure lines
+        ctx.strokeStyle = "rgba(224, 242, 254, 0.72)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(fx + cell * 0.18, fy + cell * 0.22);
+        ctx.lineTo(fx + cell * 0.48, fy + cell * 0.46);
+        ctx.lineTo(fx + cell * 0.42, fy + cell * 0.62);
+        ctx.lineTo(fx + cell * 0.80, fy + cell * 0.78);
+        ctx.moveTo(fx + cell * 0.48, fy + cell * 0.46);
+        ctx.lineTo(fx + cell * 0.76, fy + cell * 0.28);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // 4. Emitter
