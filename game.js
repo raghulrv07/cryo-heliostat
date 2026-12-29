@@ -66,6 +66,7 @@
   const titleOverlay = document.getElementById("titleOverlay");
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const sectorOverlay = document.getElementById("sectorOverlay");
+  const pauseOverlay = document.getElementById("pauseOverlay");
   const completeOverlay = document.getElementById("completeOverlay");
   const victoryOverlay = document.getElementById("victoryOverlay");
   const sectorGrid = document.getElementById("sectorGrid");
@@ -92,6 +93,7 @@
   let lastEnergizedCount = 0;
   let moves = 0;
   let levelSolved = false;
+  let paused = false;
   let started = false;
   let animTime = 0;
   let lastTime = performance.now();
@@ -222,6 +224,7 @@
     };
     moves = 0;
     levelSolved = false;
+    paused = false;
     lastEnergizedCount = 0;
     selectedMirrorIdx = 0;
     lastUsedSwitch = null;
@@ -241,8 +244,15 @@
     titleOverlay.classList.add("hidden");
     if (instructionsOverlay) instructionsOverlay.classList.add("hidden");
     sectorOverlay.classList.add("hidden");
+    if (pauseOverlay) pauseOverlay.classList.add("hidden");
     completeOverlay.classList.add("hidden");
     victoryOverlay.classList.add("hidden");
+  }
+
+  function setPaused(val) {
+    if (!started || levelSolved) return;
+    paused = val;
+    if (pauseOverlay) pauseOverlay.classList.toggle("hidden", !paused);
   }
 
   function updateHUD() {
@@ -430,7 +440,7 @@
   }
 
   function rotateMirrorAt(cell, delta) {
-    if (!cell || levelSolved) return;
+    if (!cell || levelSolved || paused) return;
     // Check frost-valve switch first
     const sw = state.switches.find((s) => s.x === cell.x && s.y === cell.y);
     if (sw && state.mirrors[sw.targetMirror]) {
@@ -483,7 +493,7 @@
 
   function render(dt) {
     animTime += dt;
-    if (started && !levelSolved && state) {
+    if (started && !levelSolved && !paused && state) {
       sectorElapsed += dt;
       if (hudTimer) hudTimer.textContent = formatTime(sectorElapsed);
       if (hudEmp) {
@@ -686,7 +696,9 @@
       let allCharged = state.cores.length > 0;
       state.cores.forEach((core, idx) => {
         const isLit = energizedCores.has(idx);
-        core.charge = Math.max(0, Math.min(1, core.charge + (isLit ? dt * 0.9 : -dt * 0.35)));
+        if (!paused) {
+          core.charge = Math.max(0, Math.min(1, core.charge + (isLit ? dt * 0.9 : -dt * 0.35)));
+        }
         if (core.charge < 1) allCharged = false;
         drawCore(core, isLit);
       });
@@ -717,7 +729,7 @@
       });
 
       // 6c. Periodic EMP Pulse (temporarily locks most recently used switch)
-      if (started && !levelSolved && state.switches.length > 0) {
+      if (started && !levelSolved && !paused && state.switches.length > 0) {
         empTimer -= dt;
         const target = lastUsedSwitch || state.switches[0];
 
@@ -1218,6 +1230,8 @@
 
     if (e.key === "r" || e.key === "R") {
       if (started) loadLevel(currentLevelIdx);
+    } else if (e.key === "p" || e.key === "P") {
+      if (started && !levelSolved) setPaused(!paused);
     } else if (e.key === "m" || e.key === "M") {
       const muted = window.cryoAudio.toggleMute();
       document.getElementById("btnAudio").classList.toggle("muted", muted);
@@ -1280,6 +1294,28 @@
   document.getElementById("btnReset").addEventListener("click", () => {
     loadLevel(currentLevelIdx);
   });
+
+  const btnPause = document.getElementById("btnPause");
+  if (btnPause) {
+    btnPause.addEventListener("click", () => setPaused(!paused));
+  }
+  const btnResume = document.getElementById("btnResume");
+  if (btnResume) {
+    btnResume.addEventListener("click", () => setPaused(false));
+  }
+  const btnPauseRestart = document.getElementById("btnPauseRestart");
+  if (btnPauseRestart) {
+    btnPauseRestart.addEventListener("click", () => loadLevel(currentLevelIdx));
+  }
+  const btnPauseHome = document.getElementById("btnPauseHome");
+  if (btnPauseHome) {
+    btnPauseHome.addEventListener("click", () => {
+      started = false;
+      paused = false;
+      hideAllOverlays();
+      titleOverlay.classList.remove("hidden");
+    });
+  }
 
   document.getElementById("btnAudio").addEventListener("click", (e) => {
     const muted = window.cryoAudio.toggleMute();
