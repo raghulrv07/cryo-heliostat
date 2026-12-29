@@ -76,6 +76,7 @@
   let currentLevelIdx = 0;
   let state = null;
   let hoverCell = null;
+  let selectedMirrorIdx = 0;
   let beamSegments = [];
   let energizedCores = new Set();
   let lastEnergizedCount = 0;
@@ -157,6 +158,7 @@
     moves = 0;
     levelSolved = false;
     lastEnergizedCount = 0;
+    selectedMirrorIdx = 0;
     recomputeBeams();
     updateHUD();
     hideAllOverlays();
@@ -339,7 +341,20 @@
 
   function rotateMirrorAt(cell, delta) {
     if (!cell || levelSolved) return;
-    const mirror = state.mirrors.find((m) => m.x === cell.x && m.y === cell.y);
+    const idx = state.mirrors.findIndex((m) => m.x === cell.x && m.y === cell.y);
+    if (idx === -1) return;
+    selectedMirrorIdx = idx;
+    const mirror = state.mirrors[idx];
+    mirror.angle = (mirror.angle + delta + 4) % 4;
+    moves++;
+    window.cryoAudio.playRotate();
+    spawnSparks(mirror.x, mirror.y, 6);
+    recomputeBeams();
+  }
+
+  function rotateSelectedMirror(delta) {
+    if (!state || levelSolved || state.mirrors.length === 0) return;
+    const mirror = state.mirrors[selectedMirrorIdx % state.mirrors.length];
     if (!mirror) return;
     mirror.angle = (mirror.angle + delta + 4) % 4;
     moves++;
@@ -397,6 +412,21 @@
         ctx.lineWidth = 1.5;
         ctx.strokeRect(hx + 3, hy + 3, cell - 6, cell - 6);
       }
+    }
+
+    // Keyboard-selected mirror reticle (pulsing cyan ring)
+    if (started && state && state.mirrors[selectedMirrorIdx]) {
+      const sel = state.mirrors[selectedMirrorIdx];
+      const sc = cellCenter(sel.x, sel.y);
+      const pulseR = cell * (0.38 + Math.sin(animTime * 5) * 0.03);
+      ctx.save();
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.72)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(sc.x, sc.y, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (state) {
@@ -777,14 +807,49 @@
     rotateMirrorAt(cell, -1);
   });
 
+  canvas.addEventListener("wheel", (e) => {
+    if (!started) return;
+    const cell = screenToCell(e.clientX, e.clientY);
+    if (!cell) return;
+    const hasMirror = state.mirrors.some((m) => m.x === cell.x && m.y === cell.y);
+    if (!hasMirror) return;
+    e.preventDefault();
+    rotateMirrorAt(cell, e.deltaY > 0 ? 1 : -1);
+  }, { passive: false });
+
   window.addEventListener("keydown", (e) => {
+    if (!completeOverlay.classList.contains("hidden") && (e.key === "Enter" || e.key === " ")) {
+      loadLevel(currentLevelIdx + 1);
+      return;
+    }
+
     if (e.key === "r" || e.key === "R") {
       if (started) loadLevel(currentLevelIdx);
     } else if (e.key === "m" || e.key === "M") {
       const muted = window.cryoAudio.toggleMute();
       document.getElementById("btnAudio").classList.toggle("muted", muted);
-    } else if ((e.key === "Enter" || e.key === " ") && !completeOverlay.classList.contains("hidden")) {
-      loadLevel(currentLevelIdx + 1);
+      if (btnMenuAudio) btnMenuAudio.textContent = muted ? "♪ AUDIO: OFF" : "♪ AUDIO: ON";
+    } else if (e.key === "Escape") {
+      if (started) {
+        sectorOverlay.classList.toggle("hidden");
+        if (!sectorOverlay.classList.contains("hidden")) buildSectorGrid();
+      }
+    } else if (started && state && state.mirrors.length > 0) {
+      if (e.key === "Tab" || e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        selectedMirrorIdx = (selectedMirrorIdx + 1) % state.mirrors.length;
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        selectedMirrorIdx = (selectedMirrorIdx - 1 + state.mirrors.length) % state.mirrors.length;
+      } else if (e.key === "q" || e.key === "Q") {
+        rotateSelectedMirror(-1);
+      } else if (e.key === "e" || e.key === "E" || e.key === " ") {
+        e.preventDefault();
+        rotateSelectedMirror(1);
+      } else if (e.key >= "1" && e.key <= "9") {
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx < state.mirrors.length) selectedMirrorIdx = idx;
+      }
     }
   });
 
