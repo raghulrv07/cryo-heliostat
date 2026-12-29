@@ -161,6 +161,11 @@
       mirrors: def.mirrors.map((m) => ({
         ...m,
         visualAngle: m.angle * (Math.PI / 4)
+      })),
+      switches: (def.switches || []).map((s) => ({
+        ...s,
+        spin: 0,
+        targetSpin: 0
       }))
     };
     moves = 0;
@@ -354,6 +359,21 @@
 
   function rotateMirrorAt(cell, delta) {
     if (!cell || levelSolved) return;
+    // Check frost-valve switch first
+    const sw = state.switches.find((s) => s.x === cell.x && s.y === cell.y);
+    if (sw && state.mirrors[sw.targetMirror]) {
+      sw.targetSpin += delta * (Math.PI / 2);
+      selectedMirrorIdx = sw.targetMirror;
+      const mirror = state.mirrors[sw.targetMirror];
+      mirror.angle = (mirror.angle + delta + 4) % 4;
+      moves++;
+      window.cryoAudio.playRotate();
+      spawnSparks(sw.x, sw.y, 5);
+      spawnSparks(mirror.x, mirror.y, 5);
+      recomputeBeams();
+      return;
+    }
+
     const idx = state.mirrors.findIndex((m) => m.x === cell.x && m.y === cell.y);
     if (idx === -1) return;
     selectedMirrorIdx = idx;
@@ -413,10 +433,10 @@
 
     // Hover highlight
     if (hoverCell && state) {
-      const hasMirror = state.mirrors.some(
-        (m) => m.x === hoverCell.x && m.y === hoverCell.y
-      );
-      if (hasMirror) {
+      const hasInteractive =
+        state.mirrors.some((m) => m.x === hoverCell.x && m.y === hoverCell.y) ||
+        state.switches.some((s) => s.x === hoverCell.x && s.y === hoverCell.y);
+      if (hasInteractive) {
         const hx = x + hoverCell.x * cell;
         const hy = y + hoverCell.y * cell;
         ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
@@ -565,6 +585,13 @@
         m.visualAngle += diff * Math.min(1, dt * 16);
         drawMirror(m, hitMirrors.has(idx));
       });
+
+      // 6b. Frost-Valve Switches & Linked Conduit Lines
+      state.switches.forEach((sw) => {
+        sw.spin += (sw.targetSpin - sw.spin) * Math.min(1, dt * 12);
+        const isHovered = hoverCell && hoverCell.x === sw.x && hoverCell.y === sw.y;
+        drawSwitch(sw, isHovered);
+      });
     }
 
     // 7. Ambient frost particles
@@ -662,6 +689,56 @@
       ctx.fillStyle = "rgba(251, 191, 36, 0.55)";
       ctx.fillRect(x + w + 12.5, py - 6, 2, 12);
     }
+  }
+
+  function drawSwitch(sw, isHovered) {
+    const p = cellCenter(sw.x, sw.y);
+    const target = state.mirrors[sw.targetMirror];
+    const r = layout.cell * 0.25;
+
+    ctx.save();
+    // Dashed cryo control conduit linking valve to its mirror
+    if (target) {
+      const tp = cellCenter(target.x, target.y);
+      ctx.strokeStyle = isHovered
+        ? "rgba(125, 211, 252, 0.72)"
+        : "rgba(56, 189, 248, 0.22)";
+      ctx.lineWidth = isHovered ? 2 : 1.2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(tp.x, tp.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.translate(p.x, p.y);
+    // Valve housing
+    ctx.fillStyle = isHovered ? "#133454" : "#0b2238";
+    ctx.strokeStyle = isHovered ? "#a5f3fc" : "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating frost-valve wheel spokes
+    ctx.rotate(sw.spin);
+    ctx.strokeStyle = isHovered ? "#fbbf24" : "#7dd3fc";
+    ctx.lineWidth = 2.2;
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 2) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawEmitter(em) {

@@ -55,6 +55,9 @@ const LEVELS = [
     mirrors: [
       { x: 5, y: 4, angle: 0, type: "splitter" }, // target: 3 (/)
       { x: 9, y: 4, angle: 0, type: "mirror" }    // target: 1 (\)
+    ],
+    switches: [
+      { x: 2, y: 2, targetMirror: 1 }
     ]
   },
   {
@@ -75,6 +78,10 @@ const LEVELS = [
       { x: 1, y: 2, angle: 1, type: "mirror" },   // target: 3 (/)
       { x: 5, y: 2, angle: 3, type: "splitter" }, // target: 1 (\)
       { x: 5, y: 6, angle: 3, type: "mirror" }    // target: 1 (\)
+    ],
+    switches: [
+      { x: 9, y: 1, targetMirror: 1 },
+      { x: 2, y: 7, targetMirror: 2 }
     ]
   },
   {
@@ -96,6 +103,10 @@ const LEVELS = [
       { x: 4, y: 4, angle: 1, type: "splitter" }, // target: 3 (/)
       { x: 8, y: 4, angle: 2, type: "mirror" },   // target: 1 (\)
       { x: 8, y: 6, angle: 0, type: "splitter" }  // target: 3 (/)
+    ],
+    switches: [
+      { x: 1, y: 1, targetMirror: 0 },
+      { x: 10, y: 6, targetMirror: 2 }
     ]
   }
 ];
