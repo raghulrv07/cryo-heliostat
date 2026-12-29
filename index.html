@@ -41,21 +41,53 @@
     <main class="viewport">
       <canvas id="gameCanvas"></canvas>
 
-      <!-- Title Overlay -->
-      <div class="overlay" id="titleOverlay">
+      <!-- Premium Main Menu Overlay -->
+      <div class="overlay title-overlay" id="titleOverlay">
+        <div class="menu-bg-effects" aria-hidden="true">
+          <div class="menu-grid"></div>
+          <div class="menu-beam menu-beam-1"></div>
+          <div class="menu-beam menu-beam-2"></div>
+          <div class="menu-ring menu-ring-outer"></div>
+          <div class="menu-ring menu-ring-inner"></div>
+          <div class="menu-orb menu-orb-cyan"></div>
+          <div class="menu-orb menu-orb-amber"></div>
+        </div>
+
         <div class="overlay-card title-card">
-          <div class="badge">PHASE 1 // GAME FOUNDATION</div>
-          <h1 class="game-title">CRYO<br /><span>HELIOSTAT</span></h1>
+          <div class="menu-status-row">
+            <span class="badge pulse-badge">
+              <span class="status-dot"></span>
+              VAULT SYSTEM ONLINE
+            </span>
+            <span class="telemetry-pill" id="menuTelemetry">STARS ★ 0 / 15</span>
+          </div>
+
+          <h1 class="game-title">
+            CRYO<br />
+            <span class="title-accent">HELIOSTAT</span>
+          </h1>
+
           <p class="subtitle">
             Futuristic cryogenic storage vault.<br />
             Align solar-thermal heliostat mirrors to energize every frozen cryo-core.
           </p>
-          <div class="controls-hint">
-            <span><strong>CLICK</strong> Rotate CW</span>
-            <span><strong>RIGHT-CLICK</strong> Rotate CCW</span>
-            <span><strong>R</strong> Reset</span>
+
+          <div class="menu-actions">
+            <button class="primary-btn glow-btn" id="btnPlay">
+              <span class="btn-sheen"></span>
+              INITIALIZE VAULT
+            </button>
+            <div class="menu-sub-actions">
+              <button class="secondary-btn glow-sub-btn" id="btnMenuSectors">☰ SECTORS</button>
+              <button class="secondary-btn glow-sub-btn" id="btnMenuAudio">♪ AUDIO: ON</button>
+            </div>
           </div>
-          <button class="primary-btn" id="btnPlay">INITIALIZE VAULT</button>
+
+          <div class="controls-hint">
+            <span class="key-hint"><kbd>CLICK</kbd> Rotate CW</span>
+            <span class="key-hint"><kbd>RIGHT-CLICK</kbd> Rotate CCW</span>
+            <span class="key-hint"><kbd>R</kbd> Reset</span>
+          </div>
         </div>
       </div>
 

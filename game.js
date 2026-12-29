@@ -48,6 +48,17 @@
   const hudMoves = document.getElementById("hudMoves");
   const hudPar = document.getElementById("hudPar");
   const sectorTip = document.getElementById("sectorTip");
+  const menuTelemetry = document.getElementById("menuTelemetry");
+  const btnMenuAudio = document.getElementById("btnMenuAudio");
+
+  function updateMenuTelemetry() {
+    if (!menuTelemetry) return;
+    let totalStars = 0;
+    for (const lvl of LEVELS) {
+      totalStars += progress[lvl.id] || 0;
+    }
+    menuTelemetry.textContent = `STARS ★ ${totalStars} / ${LEVELS.length * 3}`;
+  }
 
   const titleOverlay = document.getElementById("titleOverlay");
   const sectorOverlay = document.getElementById("sectorOverlay");
@@ -283,6 +294,7 @@
     if (stars > prev) {
       progress[state.id] = stars;
       saveProgress();
+      updateMenuTelemetry();
     }
     setTimeout(() => {
       if (currentLevelIdx === LEVELS.length - 1) {
@@ -711,7 +723,24 @@
   document.getElementById("btnAudio").addEventListener("click", (e) => {
     const muted = window.cryoAudio.toggleMute();
     e.currentTarget.classList.toggle("muted", muted);
+    if (btnMenuAudio) btnMenuAudio.textContent = muted ? "♪ AUDIO: OFF" : "♪ AUDIO: ON";
   });
+
+  if (btnMenuAudio) {
+    btnMenuAudio.addEventListener("click", () => {
+      const muted = window.cryoAudio.toggleMute();
+      document.getElementById("btnAudio").classList.toggle("muted", muted);
+      btnMenuAudio.textContent = muted ? "♪ AUDIO: OFF" : "♪ AUDIO: ON";
+    });
+  }
+
+  const btnMenuSectors = document.getElementById("btnMenuSectors");
+  if (btnMenuSectors) {
+    btnMenuSectors.addEventListener("click", () => {
+      buildSectorGrid();
+      sectorOverlay.classList.remove("hidden");
+    });
+  }
 
   document.getElementById("btnMenu").addEventListener("click", () => {
     buildSectorGrid();
@@ -752,6 +781,7 @@
   // Boot
   resizeCanvas();
   loadLevel(0);
+  updateMenuTelemetry();
   titleOverlay.classList.remove("hidden");
   requestAnimationFrame(loop);
 })();
