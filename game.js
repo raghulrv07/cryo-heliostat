@@ -717,10 +717,24 @@
       // 6c. Periodic EMP Pulse (temporarily locks most recently used switch)
       if (started && !levelSolved && state.switches.length > 0) {
         empTimer -= dt;
+        const target = lastUsedSwitch || state.switches[0];
+
+        // Pre-EMP warning glow when pulse is about to fire (< 1.5s)
+        if (empTimer > 0 && empTimer <= 1.5 && target) {
+          const wp = cellCenter(target.x, target.y);
+          const warnAlpha = 0.25 + Math.abs(Math.sin(animTime * 14)) * 0.45;
+          ctx.save();
+          ctx.strokeStyle = `rgba(251, 113, 133, ${warnAlpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(wp.x, wp.y, layout.cell * 0.34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         if (empTimer <= 0) {
-          empTimer = state.id >= 3 ? 6.5 : 7.5;
-          const target = lastUsedSwitch || state.switches[0];
-          target.lockedTimer = 3.0;
+          empTimer = state.id >= 4 ? 4.5 : state.id === 3 ? 5.0 : 6.5;
+          target.lockedTimer = state.id >= 4 ? 3.5 : 3.0;
           empWave = { x: target.x, y: target.y, r: 0, alpha: 0.9 };
         }
       }
